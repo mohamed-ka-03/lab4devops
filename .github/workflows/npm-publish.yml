@@ -1,33 +1,49 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
-
-name: Node.js Package
+name: CI Node.js App
 
 on:
-  release:
-    types: [created]
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm ci
-      - run: npm test
 
-  publish-npm:
-    needs: build
-    runs-on: ubuntu-latest
+    # Définition du service Redis
+    services:
+      redis:
+        image: redis:6-alpine # Utilise l'image officielle Redis
+        ports:
+          - 6379:6379 # Mappe le port Redis
+        options: >- # Options pour rendre le service accessible
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    strategy:
+      matrix:
+        node-version: [18.x]
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          registry-url: https://registry.npmjs.org/
-      - run: npm ci
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+    - uses: actions/checkout@v4
+    
+    # ... (Étapes d'installation de Node.js et des dépendances)
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Install dependencies
+      run: npm install
+
+    # IMPORTANT : Définir l'URL de connexion Redis
+    # Le hostname est le nom du service (ici 'redis') et le port est 6379
+    - name: Run tests
+      env:
+        # Assurez-vous que votre application lit cette variable ou configurez la connexion Redis 
+        # pour utiliser 'redis' comme hôte si elle se connecte par défaut au localhost.
+        REDIS_HOST: redis 
+        REDIS_PORT: 6379
+      run: npm test
