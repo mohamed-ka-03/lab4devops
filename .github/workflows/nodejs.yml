@@ -26,7 +26,7 @@ jobs:
 
        - name: Vérifier la présence de package-lock.json
          run: |
-           if [ ! -f modules/04.continuous-testing/lab-corrections/package-lock.json ]; then
+           if [ ! -f lab/package-lock.json ]; then
              echo "❌ Fichier package-lock.json manquant."
              exit 1
            else
